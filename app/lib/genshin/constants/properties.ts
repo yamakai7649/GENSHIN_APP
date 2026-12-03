@@ -7,10 +7,13 @@ export type PropertyDefinition = {
 
 export const PROPERTY_TYPES: Partial<Record<number, PropertyDefinition>> = {
   // 基本ステータス
+  1: { name: "HP", unit: null },
   2: { name: "HP", unit: null },
   3: { name: "HP", unit: "%" },
+  4: { name: "基礎攻撃力", unit: null },
   5: { name: "攻撃力", unit: null },
   6: { name: "攻撃力", unit: "%" },
+  7: { name: "防御力", unit: null },
   8: { name: "防御力", unit: null },
   9: { name: "防御力", unit: "%" },
 
