@@ -138,6 +138,11 @@ async function getWeaponDetail(entryPageId: string): Promise<unknown> {
 // 4. Transform：必要な情報を選択・変換
 // ========================================
 
+// 分類用の文字列からHTMLタグを削除
+function normalizeLabel(value: string | null): string | null {
+  return value?.replace(/<[^>]*>/g, "").trim() || null;
+}
+
 function parseWeaponDetail(weaponDetail: WeaponDetail): WeaponMaster {
   const statusModule = weaponDetail.modules.find(
     (module) => module.name === "ステータス",
@@ -171,7 +176,7 @@ function parseWeaponDetail(weaponDetail: WeaponDetail): WeaponMaster {
 
   const passive = statusData.list.find((item) => !fixedKeys.includes(item.key));
 
-  const weaponType = getStatusValue("種類");
+  const weaponType = normalizeLabel(getStatusValue("種類"));
 
   if (!weaponType) {
     throw new Error(`${weaponDetail.name}: 武器種を取得できません`);
@@ -194,14 +199,14 @@ function parseWeaponDetail(weaponDetail: WeaponDetail): WeaponMaster {
 
     rarity,
 
-    sub_stat_type: getStatusValue("サブステータス"),
+    sub_stat_type: normalizeLabel(getStatusValue("サブステータス")),
 
     acquisition_method: getStatusValue("入手方法"),
 
     passive_name: passive?.key ?? null,
     passive_effect: passive?.value[0] ?? null,
 
-    release_version: getStatusValue("実装バージョン"),
+    release_version: normalizeLabel(getStatusValue("実装バージョン")),
   };
 }
 

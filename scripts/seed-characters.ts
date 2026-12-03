@@ -88,9 +88,7 @@ const characterNameSchema = characterDetailSchema.pick({
 });
 
 type CharacterDetail = z.infer<typeof characterDetailSchema>;
-
 type TalentMaster = z.infer<typeof talentSchema>;
-
 type ConstellationMaster = z.infer<typeof constellationSchema> & {
   pos: number;
 };
@@ -222,7 +220,9 @@ function parseCharacterDetail(
 
     description: characterDetail.desc || null,
 
-    element: characterDetail.filter_values.character_vision.values[0] ?? "無",
+    element: (
+      characterDetail.filter_values.character_vision.values[0] ?? "無"
+    ).replace("元素", ""),
 
     rarity: Number(
       characterDetail.filter_values.character_rarity.values[0].replace("★", ""),
@@ -239,7 +239,14 @@ function parseCharacterDetail(
 
     image: characterDetail.header_img_url || null,
 
-    talent_data: talentData.list,
+    talent_data: talentData.list.map((talent) => ({
+      ...talent,
+      attributes: talent.attributes?.some((attribute) =>
+        attribute.values.some((value) => value.trim() !== ""),
+      )
+        ? talent.attributes
+        : null,
+    })),
 
     constellation_data: constellationData.list.map((constellation, index) => ({
       ...constellation,
