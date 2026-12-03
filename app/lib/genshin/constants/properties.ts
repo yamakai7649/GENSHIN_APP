@@ -27,16 +27,16 @@ export const PROPERTY_TYPES: Partial<Record<number, PropertyDefinition>> = {
 
   // 物理
   29: { name: "物理耐性", unit: "%" },
-  30: { name: "物理ダメージバフ", unit: "%" },
+  30: { name: "物理ダメージ", unit: "%" },
 
   // 元素ダメージ
-  40: { name: "炎元素ダメージバフ", unit: "%" },
-  41: { name: "雷元素ダメージバフ", unit: "%" },
-  42: { name: "水元素ダメージバフ", unit: "%" },
-  43: { name: "草元素ダメージバフ", unit: "%" },
-  44: { name: "風元素ダメージバフ", unit: "%" },
-  45: { name: "岩元素ダメージバフ", unit: "%" },
-  46: { name: "氷元素ダメージバフ", unit: "%" },
+  40: { name: "炎元素ダメージ", unit: "%" },
+  41: { name: "雷元素ダメージ", unit: "%" },
+  42: { name: "水元素ダメージ", unit: "%" },
+  43: { name: "草元素ダメージ", unit: "%" },
+  44: { name: "風元素ダメージ", unit: "%" },
+  45: { name: "岩元素ダメージ", unit: "%" },
+  46: { name: "氷元素ダメージ", unit: "%" },
 
   // 元素耐性
   50: { name: "炎元素耐性", unit: "%" },
