@@ -1,4 +1,6 @@
 import { pool } from "@/lib/db";
+import type { NormalizedCharacter } from "@/lib/genshin/normalize/character";
+import type { PropertyUnit } from "@/lib/genshin/constants/properties";
 
 export type CharacterListItem = {
   name: string;
@@ -6,7 +8,6 @@ export type CharacterListItem = {
   rarity: number;
   weaponType: string;
   level: number;
-  promoteLevel: number;
   friendshipLevel: number;
   constellationLevel: number;
 
@@ -19,38 +20,26 @@ export type CharacterListItem = {
 };
 
 export type CharacterDetail = {
-  character: {
-    name: string;
-    element: string;
-    rarity: number;
-    weaponType: string;
-    level: number;
-    promoteLevel: number;
-    friendshipLevel: number;
-    constellationLevel: number;
-  };
+  character: Omit<CharacterListItem, "weapon">;
 
   stats: {
-    displayed: unknown;
-    base: unknown;
-    extra: unknown;
-    elemental: unknown;
+    displayed: NormalizedCharacter["selected_properties"];
+    base: NormalizedCharacter["base_properties"];
+    extra: NormalizedCharacter["extra_properties"];
+    elemental: NormalizedCharacter["element_properties"];
   };
 
-  skills: unknown;
-  constellations: unknown;
-  artifacts: unknown;
+  skills: NormalizedCharacter["skills"];
+  constellations: NormalizedCharacter["constellations"];
+  artifacts: NormalizedCharacter["relics"];
 
-  weapon: {
-    name: string;
+  weapon: CharacterListItem["weapon"] & {
     weaponType: string;
     rarity: number;
-    level: number;
-    promoteLevel: number;
-    refinement: number;
-    baseAttack: number | null;
+    baseAttack: number;
     subStatType: string | null;
-    subStatValue: string | null;
+    subStatValue: number | null;
+    subStatUnit: PropertyUnit;
   };
 };
 
@@ -65,7 +54,6 @@ export async function listCharacters(
         cm.rarity,
         cm.weapon_type AS "weaponType",
         ac.level,
-        ac.promote_level AS "promoteLevel",
         ac.friendship_level AS "friendshipLevel",
         ac.constellation_level AS "constellationLevel",
 
@@ -82,7 +70,8 @@ export async function listCharacters(
         ON cm.id = ac.character_master_id
 
       INNER JOIN account_weapons aw
-        ON aw.equipped_character_id = ac.id
+        ON aw.account_id = ac.account_id
+        AND aw.equipped_character_id = ac.id
 
       INNER JOIN weapon_masters wm
         ON wm.id = aw.weapon_master_id
@@ -113,22 +102,19 @@ export async function getCharacter(
           'rarity', cm.rarity,
           'weaponType', cm.weapon_type,
           'level', ac.level,
-          'promoteLevel', ac.promote_level,
           'friendshipLevel', ac.friendship_level,
           'constellationLevel', ac.constellation_level
         ) AS character,
 
         jsonb_build_object(
-          'displayed', ac.displayed_stats,
-          'base', ac.base_stats,
-          'extra', ac.extra_stats,
-          'elemental', ac.elemental_stats
+          'displayed', ac.selected_properties,
+          'base', ac.base_properties,
+          'extra', ac.extra_properties,
+          'elemental', ac.element_properties
         ) AS stats,
 
-        ac.skill_levels AS skills,
-
-        ac.constellation_details AS constellations,
-
+        ac.skills,
+        ac.constellations,
         ac.artifacts,
 
         jsonb_build_object(
@@ -140,7 +126,8 @@ export async function getCharacter(
           'refinement', aw.refinement,
           'baseAttack', aw.base_attack,
           'subStatType', wm.sub_stat_type,
-          'subStatValue', aw.sub_stat_value
+          'subStatValue', aw.sub_stat_value,
+          'subStatUnit', aw.sub_stat_unit
         ) AS weapon
 
       FROM account_characters ac
@@ -149,7 +136,8 @@ export async function getCharacter(
         ON cm.id = ac.character_master_id
 
       INNER JOIN account_weapons aw
-        ON aw.equipped_character_id = ac.id
+        ON aw.account_id = ac.account_id
+        AND aw.equipped_character_id = ac.id
 
       INNER JOIN weapon_masters wm
         ON wm.id = aw.weapon_master_id

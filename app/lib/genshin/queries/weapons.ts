@@ -1,4 +1,5 @@
 import { pool } from "@/lib/db";
+import type { PropertyUnit } from "@/lib/genshin/constants/properties";
 
 export type EquippedWeapon = {
   name: string;
@@ -11,8 +12,9 @@ export type EquippedWeapon = {
   promoteLevel: number;
   refinement: number;
 
-  baseAttack: number | null;
-  subStatValue: string | null;
+  baseAttack: number;
+  subStatValue: number | null;
+  subStatUnit: PropertyUnit;
 
   equippedCharacterName: string;
 };
@@ -33,6 +35,7 @@ export async function listEquippedWeapons(
         aw.refinement,
         aw.base_attack AS "baseAttack",
         aw.sub_stat_value AS "subStatValue",
+        aw.sub_stat_unit AS "subStatUnit",
 
         cm.name AS "equippedCharacterName"
 
@@ -42,7 +45,8 @@ export async function listEquippedWeapons(
         ON wm.id = aw.weapon_master_id
 
       INNER JOIN account_characters ac
-        ON ac.id = aw.equipped_character_id
+        ON ac.account_id = aw.account_id
+        AND ac.id = aw.equipped_character_id
 
       INNER JOIN character_masters cm
         ON cm.id = ac.character_master_id

@@ -1,24 +1,23 @@
 import type { PoolClient } from "pg";
-import type { GenshinCharacter } from "@/lib/genshin/schemas/character";
+import type { NormalizedCharacter } from "@/lib/genshin/normalize/character";
 import { getCharacterMasterName } from "@/lib/genshin/characters";
 
 export async function saveWeapons(
   client: PoolClient,
   accountId: number,
-  characters: GenshinCharacter[],
+  characters: NormalizedCharacter[],
   characterMasterMap: Map<string, number>,
   weaponMasterMap: Map<string, number>,
   accountCharacterIdMap: Map<number, number>,
 ) {
-  const rows: {
-    character: GenshinCharacter;
-    accountCharacterId: number;
-    weaponMasterId: number;
-  }[] = [];
+  if (characters.length === 0) {
+    return;
+  }
 
-  for (const character of characters) {
+  const values: (string | number | null)[] = [];
+
+  const placeholders = characters.map((character, index) => {
     const masterName = getCharacterMasterName(character);
-
     const characterMasterId = characterMasterMap.get(masterName);
 
     if (!characterMasterId) {
@@ -31,98 +30,51 @@ export async function saveWeapons(
       throw new Error(`account_character取得失敗: ${masterName}`);
     }
 
-    const weaponMasterId = weaponMasterMap.get(character.weapon.name);
+    const weapon = character.weapon;
+    const weaponMasterId = weaponMasterMap.get(weapon.name);
 
     if (!weaponMasterId) {
-      throw new Error(`weapon_master未登録: ${character.weapon.name}`);
+      throw new Error(`weapon_master未登録: ${weapon.name}`);
     }
 
-    rows.push({
-      character,
-      accountCharacterId,
+    const offset = index * 9;
+
+    values.push(
+      accountId,
       weaponMasterId,
-    });
-  }
+      accountCharacterId,
+      weapon.level,
+      weapon.promote_level,
+      weapon.affix_level,
+      weapon.main_property,
+      weapon.sub_property?.value ?? null,
+      weapon.sub_property?.unit ?? null,
+    );
 
-  if (rows.length === 0) {
-    return;
-  }
-
-  const values: (string | number | null)[] = [];
-
-  const placeholders = rows.map(
-    ({ character, accountCharacterId, weaponMasterId }, index) => {
-      const offset = index * 8;
-
-      const weapon = character.weapon;
-
-      values.push(
-        accountId,
-        weaponMasterId,
-
-        weapon.level,
-        weapon.promote_level,
-        weapon.affix_level,
-
-        Number(weapon.main_property.final),
-
-        weapon.sub_property?.final ?? null,
-
-        accountCharacterId,
-      );
-
-      return `
-        (
-          $${offset + 1},
-          $${offset + 2},
-          $${offset + 3},
-          $${offset + 4},
-          $${offset + 5},
-          $${offset + 6},
-          $${offset + 7},
-          $${offset + 8}
-        )
-      `;
-    },
-  );
+    return `(
+      $${offset + 1}, $${offset + 2}, $${offset + 3},
+      $${offset + 4}, $${offset + 5}, $${offset + 6},
+      $${offset + 7}, $${offset + 8}, $${offset + 9}
+    )`;
+  });
 
   await client.query(
     `
       INSERT INTO account_weapons (
-        account_id,
-        weapon_master_id,
-        level,
-        promote_level,
-        refinement,
-        base_attack,
-        sub_stat_value,
-        equipped_character_id
+        account_id, weapon_master_id, equipped_character_id,
+        level, promote_level, refinement,
+        base_attack, sub_stat_value, sub_stat_unit
       )
-      VALUES
-        ${placeholders.join(",")}
-
-      ON CONFLICT (
-        equipped_character_id
-      )
+      VALUES ${placeholders.join(",")}
+      ON CONFLICT (equipped_character_id)
       DO UPDATE SET
-        weapon_master_id =
-          EXCLUDED.weapon_master_id,
-
-        level =
-          EXCLUDED.level,
-
-        promote_level =
-          EXCLUDED.promote_level,
-
-        refinement =
-          EXCLUDED.refinement,
-
-        base_attack =
-          EXCLUDED.base_attack,
-
-        sub_stat_value =
-          EXCLUDED.sub_stat_value,
-
+        weapon_master_id = EXCLUDED.weapon_master_id,
+        level = EXCLUDED.level,
+        promote_level = EXCLUDED.promote_level,
+        refinement = EXCLUDED.refinement,
+        base_attack = EXCLUDED.base_attack,
+        sub_stat_value = EXCLUDED.sub_stat_value,
+        sub_stat_unit = EXCLUDED.sub_stat_unit,
         updated_at = NOW()
     `,
     values,
